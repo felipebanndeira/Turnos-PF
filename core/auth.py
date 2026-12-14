@@ -21,15 +21,18 @@ import config
 
 
 def hash_password(plain: str) -> str:
+    """Genera un hash criptográfico irreversible (scrypt + salt) con Werkzeug."""
     return generate_password_hash(plain)
 
 def verify_password(plain: str, hashed: str) -> bool:
+    """Compara la contraseña ingresada contra el hash almacenado en Firestore."""
     return check_password_hash(hashed, plain)
 
 
 # ─── Registro e Ingreso de Negocios (SaaS) ────────────────────────────────────
 
 def registrar_negocio(nombre: str, url_id: str, email: str, password: str) -> tuple[bool, str]:
+    """Da de alta un nuevo comercio multi-tenant validando email único y hasheando la clave."""
     email = email.strip().lower()
     url_id = url_id.strip().lower()
     if get_negocio_by_email(email):
@@ -55,6 +58,7 @@ def registrar_negocio(nombre: str, url_id: str, email: str, password: str) -> tu
 
 
 def login_admin(email: str, password: str) -> tuple[bool, str]:
+    """Valida credenciales del comercio y crea la sesión administrativa (rol y negocio_id)."""
     negocio = get_negocio_by_email(email)
     # Soporte legacy por si es el primer usuario o entra con config viejo
     if not negocio and email == config.ADMIN_USERNAME:
@@ -88,6 +92,7 @@ def logout():
 # ─── Decoradores y Helpers ────────────────────────────────────────────────────
 
 def require_admin(f):
+    """Decorador de seguridad: protege rutas privadas /admin redirigiendo al login si no hay sesión."""
     @wraps(f)
     def decorated(*args, **kwargs):
         if session.get("rol") != "admin" or not session.get("negocio_id"):

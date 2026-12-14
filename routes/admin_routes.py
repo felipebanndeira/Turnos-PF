@@ -261,8 +261,15 @@ def api_slots_reprogramar():
 def clientes():
     nid = session["negocio_id"]
     cfg = load_config(nid)
+    q = request.args.get("q", "").strip()
     lista = load_clientes(nid)
-    return render_template("admin/clientes.html", config=cfg, clientes=lista)
+    if q:
+        q_low = q.lower()
+        lista = [
+            c for c in lista
+            if q_low in (c.get("nombre") or "").lower()
+        ]
+    return render_template("admin/clientes.html", config=cfg, clientes=lista, q=q)
 
 @admin_bp.route("/clientes/<cliente_id>/editar", methods=["GET", "POST"])
 @require_admin

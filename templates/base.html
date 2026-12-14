@@ -216,6 +216,7 @@
 <body class="font-['Plus_Jakarta_Sans',sans-serif] antialiased tracking-tight text-slate-100 bg-[#080c14]">
 <div id="cursor-glow"></div>
 
+{% if request.endpoint not in ('auth.login_admin_view', 'auth.registro_negocio_view') %}
 <nav class="navbar">
   {% if request.endpoint and request.endpoint.startswith('cliente.') %}
     <a href="{{ url_for('cliente.solicitar_turno', url_id=url_id) }}" class="navbar-brand">
@@ -256,6 +257,7 @@
     {% endif %}
   </div>
 </nav>
+{% endif %}
 
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}

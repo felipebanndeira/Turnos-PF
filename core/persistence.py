@@ -31,8 +31,9 @@ if not firebase_admin._apps:
     except Exception as e:
         print(f"⚠️ ERROR al inicializar Firebase: {e}")
 
-# Referencia a Firestore
+# Referencia a Firestore (capa de acceso a datos desacoplada del resto del sistema)
 def get_db():
+    """Retorna el cliente activo de Google Cloud Firestore."""
     return firestore.client()
 
 # ─── Negocios (SaaS) ─────────────────────────────────────────────────────────
@@ -121,6 +122,7 @@ def delete_cliente(cliente_id: str, negocio_id: str) -> bool:
 # ─── Turnos ──────────────────────────────────────────────────────────────────
 
 def load_turnos(negocio_id: str) -> list:
+    """Devuelve únicamente los turnos pertenecientes al negocio_id (aislamiento multi-tenant)."""
     db = get_db()
     docs = db.collection("turnos").where("negocio_id", "==", negocio_id).stream()
     return [doc.to_dict() for doc in docs]

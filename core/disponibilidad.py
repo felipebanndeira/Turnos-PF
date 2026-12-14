@@ -173,6 +173,7 @@ def get_slots_disponibles(fecha_str: str, servicio_id: str, negocio_id: str) -> 
     for slot in slots_validos:
         s_ini = _parse_time(slot)
         s_fin = s_ini + timedelta(minutes=duracion_min)
+        # Intersección de intervalos: dos turnos se pisan si inicio1 < fin2 y fin1 > inicio2
         solapado = any(s_ini < tf and s_fin > ti for ti, tf in ocupados_bloques)
         if not solapado:
             disponibles.append(slot)

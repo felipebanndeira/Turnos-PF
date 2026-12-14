@@ -38,7 +38,7 @@ tr:hover td { background: var(--bg-input); }
   </div>
 
   <form method="GET" action="{{ url_for('admin.clientes') }}" class="search-bar">
-    <input type="text" name="q" class="form-control" placeholder="Buscar por nombre o email..." value="{{ q }}" />
+    <input type="text" name="q" class="form-control" placeholder="Buscar por nombre..." value="{{ q }}" />
     <button type="submit" class="btn btn-primary">Buscar</button>
     {% if q %}
       <a href="{{ url_for('admin.clientes') }}" class="btn btn-ghost">Limpiar</a>
@@ -62,8 +62,7 @@ tr:hover td { background: var(--bg-input); }
           <tr>
             <td style="font-weight:500;">{{ c.nombre }}</td>
             <td>
-              <div style="font-size:.9rem;">{{ c.email }}</div>
-              <div style="font-size:.8rem; color:var(--text-muted);">{{ c.telefono }}</div>
+              <div style="font-size:.9rem;">{{ c.telefono or '—' }}</div>
             </td>
             <td>
               <span class="status-dot {{ 'active' if c.activo else 'inactive' }}"></span>

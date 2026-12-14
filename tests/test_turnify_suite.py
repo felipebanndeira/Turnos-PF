@@ -8,6 +8,10 @@ Valida:
 3. Módulo de Caja y Arqueo (Registro de cobros Efectivo vs Transferencia, balance acumulado y cierre/reinicio).
 """
 
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import unittest
 from unittest.mock import patch, MagicMock
 import datetime
@@ -98,6 +102,13 @@ class TestTurnifySuite(unittest.TestCase):
     # 2. MOTOR DE RESERVAS Y DISPONIBILIDAD
     # ──────────────────────────────────────────────────────────────────────────
 
+    @staticmethod
+    def _proxima_fecha_dia(target_weekday: int) -> str:
+        """Retorna una fecha futura (al menos +2 días) que caiga en el día de semana pedido (0=lun..6=dom)."""
+        base = disponibilidad.ahora_argentina().date() + timedelta(days=2)
+        diff = (target_weekday - base.weekday()) % 7
+        return (base + timedelta(days=diff)).isoformat()
+
     @patch("core.disponibilidad.load_turnos")
     @patch("core.disponibilidad.load_config")
     def test_05_no_superposicion_turnos(self, mock_cfg, mock_turnos):
@@ -107,8 +118,8 @@ class TestTurnifySuite(unittest.TestCase):
             "servicios": [{"id": "s1", "duracion_min": 30}],
             "horarios_atencion": [{"dia": "martes", "desde": "10:00", "hasta": "12:00"}]
         }
-        # Martes futuro
-        fecha_martes = "2026-10-20"
+        # Martes futuro dinámico
+        fecha_martes = self._proxima_fecha_dia(1)
         # Turno confirmado ocupando 10:00 - 10:30
         mock_turnos.return_value = [
             {"fecha": fecha_martes, "hora_inicio": "10:00", "hora_fin": "10:30", "estado": "confirmado"}
@@ -131,7 +142,7 @@ class TestTurnifySuite(unittest.TestCase):
             ],
             "horarios_atencion": [{"dia": "miércoles", "desde": "14:00", "hasta": "16:00"}]
         }
-        fecha_test = "2026-10-21"
+        fecha_test = self._proxima_fecha_dia(2)
         # Turno de 30 min ocupando 14:30 a 15:00
         mock_turnos.return_value = [
             {"fecha": fecha_test, "hora_inicio": "14:30", "hora_fin": "15:00", "estado": "confirmado"}
@@ -144,23 +155,26 @@ class TestTurnifySuite(unittest.TestCase):
         # A las 15:00 dura hasta las 16:00 (cierre) -> Válido
         self.assertIn("15:00", slots)
 
+    @patch("core.disponibilidad.load_turnos", return_value=[])
     @patch("core.disponibilidad.load_config")
-    def test_07_dia_cerrado_y_bloqueo_agenda(self, mock_cfg):
+    def test_07_dia_cerrado_y_bloqueo_agenda(self, mock_cfg, mock_turnos):
         """Valida que días no laborables o franjas de bloqueo no retornen horarios."""
+        fecha_domingo = self._proxima_fecha_dia(6)
+        fecha_lunes = self._proxima_fecha_dia(0)
         mock_cfg.return_value = {
             "intervalo_turno_min": 30,
             "servicios": [{"id": "s1", "duracion_min": 30}],
             "horarios_atencion": [{"dia": "lunes", "desde": "09:00", "hasta": "13:00"}],
             "bloqueos": [
-                {"fecha": "2026-10-26", "hora_desde": "10:00", "hora_hasta": "12:00"}
+                {"fecha": fecha_lunes, "hora_desde": "10:00", "hora_hasta": "12:00"}
             ]
         }
         # Domingo (día sin horario)
-        slots_domingo = disponibilidad.get_slots_disponibles("2026-10-25", "s1", self.negocio_id)
+        slots_domingo = disponibilidad.get_slots_disponibles(fecha_domingo, "s1", self.negocio_id)
         self.assertEqual(slots_domingo, [])
 
         # Lunes con bloqueo entre 10:00 y 12:00
-        slots_lunes = disponibilidad.get_slots_disponibles("2026-10-26", "s1", self.negocio_id)
+        slots_lunes = disponibilidad.get_slots_disponibles(fecha_lunes, "s1", self.negocio_id)
         self.assertIn("09:00", slots_lunes)
         self.assertIn("09:30", slots_lunes)
         self.assertNotIn("10:00", slots_lunes)
@@ -201,7 +215,7 @@ class TestTurnifySuite(unittest.TestCase):
     def test_09_calculo_balance_acumulado_caja(self, mock_turnos, mock_cierres):
         """Valida el cálculo de totales en efectivo, transferencia y balance general."""
         mock_cierres.return_value = []
-        hoy_str = date.today().isoformat()
+        hoy_str = disponibilidad.ahora_argentina().date().isoformat()
         
         mock_turnos.return_value = [
             {
@@ -230,7 +244,7 @@ class TestTurnifySuite(unittest.TestCase):
     @patch("core.persistence.load_turnos")
     def test_10_cierre_y_reinicio_caja(self, mock_turnos, mock_cierres, mock_reg_cierre):
         """Verifica que el cierre genere el snapshot de auditoría y permita reiniciar la caja."""
-        hoy_str = date.today().isoformat()
+        hoy_str = disponibilidad.ahora_argentina().date().isoformat()
         mock_cierres.return_value = []
         mock_turnos.return_value = [
             {
