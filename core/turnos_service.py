@@ -74,6 +74,7 @@ def obtener_precio_y_saldo(turno: dict, config: dict = None) -> dict:
 
 
 def confirmar_turno(turno_id: str, negocio_id: str) -> tuple[bool, str]:
+    """Confirma un turno pendiente y, si requería seña, la acredita automáticamente en caja."""
     t = get_turno_by_id(turno_id, negocio_id)
     if not t:
         return False, "Turno no encontrado."
@@ -110,6 +111,7 @@ def confirmar_turno(turno_id: str, negocio_id: str) -> tuple[bool, str]:
 
 
 def cancelar_turno(turno_id: str, negocio_id: str) -> tuple[bool, str]:
+    """Marca un turno como cancelado en Firestore liberando su horario en la agenda."""
     t = get_turno_by_id(turno_id, negocio_id)
     if not t:
         return False, "Turno no encontrado."
@@ -122,6 +124,7 @@ def cancelar_turno(turno_id: str, negocio_id: str) -> tuple[bool, str]:
 
 
 def reprogramar_turno(turno_id: str, nueva_fecha: str, nueva_hora: str, negocio_id: str) -> tuple[bool, str]:
+    """Reprograma fecha/hora validando disponibilidad sin chocar con el turno actual."""
     t = get_turno_by_id(turno_id, negocio_id)
     if not t:
         return False, "Turno no encontrado."
@@ -337,6 +340,7 @@ def cerrar_caja_diaria(negocio_id: str, usuario: str = "Admin") -> tuple[bool, s
 
 
 def get_estadisticas(negocio_id: str) -> dict:
+    """Calcula métricas del negocio: cantidad de turnos por estado, ingresos y servicios más pedidos."""
     turnos = load_turnos(negocio_id)
     pendientes = sum(1 for t in turnos if t["estado"] == "pendiente")
     confirmados = sum(1 for t in turnos if t["estado"] == "confirmado")

@@ -6,10 +6,12 @@ auth_bp = Blueprint("auth", __name__)
 
 @auth_bp.route("/")
 def index():
+    """Muestra la página de inicio (landing pública SaaS de Turnify)."""
     return render_template("auth/landing_saas.html")
 
 @auth_bp.route("/admin/login", methods=["GET", "POST"])
 def login_admin_view():
+    """Muestra el login de administrador y delega la validación a core/auth.py."""
     if request.method == "POST":
         email = request.form.get("email")
         password = request.form.get("password")
@@ -21,6 +23,7 @@ def login_admin_view():
 
 @auth_bp.route("/registro", methods=["GET", "POST"])
 def registro_negocio_view():
+    """Formulario público para dar de alta un nuevo comercio SaaS (multi-tenant)."""
     if request.method == "POST":
         nombre = request.form.get("nombre")
         url_id = request.form.get("url_id")
@@ -49,5 +52,6 @@ def privacidad_view():
 
 @auth_bp.route("/logout")
 def logout():
+    """Cierra la sesión activa del administrador y redirige al inicio."""
     auth.logout()
     return redirect("/")

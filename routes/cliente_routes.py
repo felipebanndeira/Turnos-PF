@@ -30,6 +30,7 @@ def dashboard(url_id):
 
 @cliente_bp.route("/solicitar", methods=["GET", "POST"])
 def solicitar_turno(url_id):
+    """Muestra el catálogo del comercio y procesa la reserva revalidando disponibilidad en el backend."""
     cfg = load_config(url_id)
     c = get_current_cliente()
     # Check if the session is from a different business, if so, clear client info
@@ -157,6 +158,7 @@ def solicitar_turno(url_id):
 
 @cliente_bp.route("/horarios")
 def horarios_disponibles(url_id):
+    """Endpoint AJAX (fetch): devuelve en JSON los horarios libres sin recargar la página."""
     fecha = request.args.get("fecha")
     servicio_id = request.args.get("servicio_id")
     if not fecha or not servicio_id:
@@ -168,6 +170,7 @@ def horarios_disponibles(url_id):
 
 @cliente_bp.route("/mis-turnos", methods=["GET", "POST"])
 def mis_turnos(url_id):
+    """Permite al cliente consultar sus reservas vigentes o históricas ingresando su teléfono."""
     cfg = load_config(url_id)
     turnos_encontrados = None
     telefono_buscado = ""
@@ -215,6 +218,7 @@ def mis_turnos(url_id):
 
 @cliente_bp.route("/turno/<turno_id>")
 def estado_turno(url_id, turno_id):
+    """Muestra el estado del turno y aplica la caducidad automática de 10 minutos si falta la seña."""
     cfg = load_config(url_id)
     from core.persistence import get_turno_by_id, get_cliente_by_id
     t = get_turno_by_id(turno_id, url_id)
@@ -287,6 +291,7 @@ def cancelar(url_id, turno_id):
 
 @cliente_bp.route("/turno/<turno_id>/comprobante", methods=["POST"])
 def subir_comprobante(url_id, turno_id):
+    """Recibe el comprobante de seña del cliente y lo adjunta al turno para validación del dueño."""
     from core.persistence import get_turno_by_id, upsert_turno
     import base64
     t = get_turno_by_id(turno_id, url_id)

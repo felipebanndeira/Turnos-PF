@@ -45,6 +45,7 @@ def dashboard():
 @admin_bp.route("/agenda")
 @require_admin
 def agenda():
+    """Muestra la agenda diaria/filtrada de turnos del comercio (protegida con @require_admin)."""
     nid = session["negocio_id"]
     cfg = load_config(nid)
     
@@ -259,6 +260,7 @@ def api_slots_reprogramar():
 @admin_bp.route("/clientes")
 @require_admin
 def clientes():
+    """Lista los clientes del comercio en sesión y permite filtrarlos por nombre o teléfono."""
     nid = session["negocio_id"]
     cfg = load_config(nid)
     q = request.args.get("q", "").strip()
@@ -315,6 +317,7 @@ def eliminar_cliente(cliente_id):
 @admin_bp.route("/configuracion", methods=["GET", "POST"])
 @require_admin
 def configuracion():
+    """Guarda servicios, precios, horarios, feriados y seña en el campo config de Firestore (save_config)."""
     nid = session["negocio_id"]
     config = load_config(nid)
 
@@ -464,6 +467,7 @@ def reportes():
 @admin_bp.route("/turnos/<turno_id>/cobrar", methods=["POST"])
 @require_admin
 def cobrar_turno_view(turno_id):
+    """Registra el cobro de un turno (efectivo o transferencia) delegando a core/turnos_service.py."""
     nid = session["negocio_id"]
     metodo = request.form.get("metodo", "efectivo")
     monto_raw = request.form.get("monto", "0")
@@ -488,6 +492,7 @@ def cobrar_turno_view(turno_id):
 @admin_bp.route("/caja")
 @require_admin
 def caja_view():
+    """Muestra el arqueo diario de caja, totales por método de pago e historial de cierres."""
     nid = session["negocio_id"]
     cfg = load_config(nid)
     balance = get_balance_caja_hoy(nid)
@@ -504,6 +509,7 @@ def caja_view():
 @admin_bp.route("/caja/reiniciar", methods=["POST"])
 @require_admin
 def reiniciar_caja_view():
+    """Ejecuta el cierre de caja guardando un snapshot inmutable sin borrar turnos históricos."""
     nid = session["negocio_id"]
     usuario = session.get("nombre") or "Administrador"
     ok, msg, cierre = cerrar_caja_diaria(nid, usuario)
