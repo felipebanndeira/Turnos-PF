@@ -268,6 +268,7 @@ def clientes():
         lista = [
             c for c in lista
             if q_low in (c.get("nombre") or "").lower()
+            or q_low in (c.get("telefono") or "").lower()
         ]
     return render_template("admin/clientes.html", config=cfg, clientes=lista, q=q)
 
